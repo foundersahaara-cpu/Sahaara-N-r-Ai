@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAHAARA — AI Skin Advisor</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --ink: #0C0C0E;
+  --parchment: #F5F0E8;
+  --warm-white: #FAF8F4;
+  --gold: #B8860B;
+  --gold-light: #D4A520;
+  --gold-pale: #F0E4B8;
+  --sand: #C8A96E;
+  --muted: #8C8070;
+  --border: rgba(184,134,11,0.15);
+  --card: rgba(255,252,245,0.6);
+}
+
+body {
+  background: var(--warm-white);
+  color: var(--ink);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Texture overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ===== HEADER ===== */
+header {
+  padding: 28px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: rgba(250,248,244,0.92);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+}
+
+.logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--ink);
+}
+
+.logo span {
+  color: var(--gold);
+}
+
+.header-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* ===== HERO ===== */
+.hero {
+  padding: 80px 48px 60px;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.hero-eyebrow::before,
+.hero-eyebrow::after {
+  content: '';
+  width: 40px;
+  height: 1px;
+  background: var(--gold);
+  opacity: 0.4;
+}
+
+.hero h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(44px, 7vw, 72px);
+  font-weight: 300;
+  line-height: 1.1;
+  color: var(--ink);
+  margin-bottom: 20px;
+}
+
+.hero h1 em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.hero p {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.7;
+  font-weight: 400;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+/* ===== PROGRESS ===== */
+.progress-wrap {
+  max-width: 600px;
+  margin: 48px auto 0;
+  padding: 0 48px;
+}
+
+.progress-track {
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light));
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  width: 0%;
+}
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ===== FORM CONTAINER ===== */
+.form-container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 48px 80px;
+}
+
+/* ===== STEP ===== */
+.step {
+  display: none;
+  animation: fadeUp 0.4s ease forwards;
+}
+
+.step.active { display: block; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.step-header {
+  margin-bottom: 36px;
+}
+
+.step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.step-question {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.step-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+/* ===== OPTIONS GRID ===== */
+.options-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.options-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+.options-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+@media (max-width: 500px) {
+  .options-grid.cols-2,
+  .options-grid.cols-3 { grid-template-columns: 1fr; }
+}
+
+.option-btn {
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 20px 22px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.option-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(184,134,11,0.04), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.option-btn:hover {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(184,134,11,0.08);
+}
+
+.option-btn:hover::before { opacity: 1; }
+
+.option-btn.selected {
+  border-color: var(--gold);
+  background: var(--gold-pale);
+}
+
+.option-btn.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 12px;
+  color: var(--gold);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.opt-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.opt-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.opt-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ===== MULTI-SELECT TAG STYLE ===== */
+.tags-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tag-btn {
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 50px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: all 0.2s;
+}
+
+.tag-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.tag-btn.selected {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: white;
+}
+
+/* ===== SEVERITY SLIDER ===== */
+.severity-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.severity-card {
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.severity-card:hover { border-color: var(--gold); }
+
+.severity-card.selected {
+  border-color: var(--gold);
+  background: var(--gold-pale);
+}
+
+.sev-dot {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.sev-dot span {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.sev-dot.mild span:first-child { background: var(--gold-light); }
+.sev-dot.moderate span:first-child,
+.sev-dot.moderate span:nth-child(2) { background: var(--gold); }
+.sev-dot.severe span { background: var(--gold); }
+
+.sev-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.sev-desc {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ===== LIFESTYLE ===== */
+.lifestyle-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.lifestyle-item {
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 20px 22px;
+}
+
+.lifestyle-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lifestyle-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.life-opt {
+  background: var(--warm-white);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 7px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--muted);
+  font-family: 'Syne', sans-serif;
+}
+
+.life-opt:hover { border-color: var(--gold); color: var(--gold); }
+.life-opt.selected { background: var(--gold); border-color: var(--gold); color: white; }
+
+/* ===== NAV BUTTONS ===== */
+.nav-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 40px;
+  align-items: center;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 16px 36px;
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-primary:hover {
+  background: var(--gold);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(184,134,11,0.25);
+}
+
+.btn-primary:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-back {
+  background: none;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 16px 24px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-back:hover {
+  border-color: var(--muted);
+  color: var(--ink);
+}
+
+/* ===== ANALYZING SCREEN ===== */
+#analyzing-screen {
+  display: none;
+  text-align: center;
+  padding: 80px 48px;
+}
+
+#analyzing-screen.active { display: block; }
+
+.analyzing-orb {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--gold-light), var(--gold));
+  margin: 0 auto 40px;
+  position: relative;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.analyzing-orb::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1px solid rgba(184,134,11,0.2);
+  animation: ripple 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(184,134,11,0.3); }
+  50% { transform: scale(1.05); box-shadow: 0 0 40px 10px rgba(184,134,11,0.1); }
+}
+
+@keyframes ripple {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+.analyzing-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px;
+  font-weight: 300;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.analyzing-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.analyzing-steps {
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.a-step {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--border);
+  letter-spacing: 0.1em;
+  transition: color 0.4s;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.a-step.done { color: var(--gold); }
+.a-step::before { content: '○'; font-size: 10px; }
+.a-step.done::before { content: '●'; }
+
+/* ===== RESULT SCREEN ===== */
+#result-screen {
+  display: none;
+  padding: 0 48px 80px;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+#result-screen.active { display: block; animation: fadeUp 0.5s ease forwards; }
+
+.result-hero {
+  text-align: center;
+  padding: 48px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+
+.result-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--gold-pale);
+  border: 1px solid rgba(184,134,11,0.3);
+  border-radius: 50px;
+  padding: 8px 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+.result-diagnosis {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+
+.result-sub {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* Routine cards */
+.routine-section {
+  margin-bottom: 32px;
+}
+
+.routine-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.routine-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.routine-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.routine-step {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  transition: border-color 0.2s;
+}
+
+.routine-step:hover { border-color: var(--gold); }
+
+.step-order {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--gold-pale);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--gold);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.step-info h4 {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.step-info p {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.step-price {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* Product bundle */
+.bundle-card {
+  background: var(--ink);
+  border-radius: 8px;
+  padding: 32px;
+  margin: 32px 0;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.bundle-card::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: rgba(184,134,11,0.12);
+}
+
+.bundle-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.bundle-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--sand);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.bundle-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: white;
+}
+
+.bundle-price-block { text-align: right; }
+
+.bundle-mrp {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: line-through;
+  margin-bottom: 4px;
+}
+
+.bundle-price {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+.bundle-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.bundle-item-tag {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 4px;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.7);
+  font-family: 'Syne', sans-serif;
+}
+
+.bundle-cta {
+  background: var(--gold);
+  color: var(--ink);
+  border: none;
+  border-radius: 6px;
+  padding: 14px 32px;
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.bundle-cta:hover {
+  background: var(--gold-light);
+  transform: translateY(-1px);
+}
+
+/* Timeline */
+.timeline-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 28px;
+  margin-bottom: 24px;
+}
+
+.timeline-card h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 20px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.timeline-items {
+  display: flex;
+  gap: 0;
+  position: relative;
+}
+
+.timeline-items::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  height: 1px;
+  background: var(--border);
+}
+
+.tl-item {
+  flex: 1;
+  text-align: center;
+  position: relative;
+  padding-top: 36px;
+}
+
+.tl-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--border);
+  border: 2px solid white;
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.tl-dot.active { background: var(--gold); }
+
+.tl-week {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--gold);
+  margin-bottom: 4px;
+  letter-spacing: 0.1em;
+}
+
+.tl-result {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Tips */
+.tips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+@media (max-width: 600px) {
+  .tips-grid { grid-template-columns: 1fr; }
+  header { padding: 20px 24px; }
+  .hero { padding: 48px 24px 32px; }
+  .form-container { padding: 32px 24px 60px; }
+  #result-screen { padding: 0 24px 60px; }
+  #analyzing-screen { padding: 60px 24px; }
+  .product-row { grid-template-columns: 1fr; }
+  .timeline-items { flex-direction: column; gap: 12px; }
+  .timeline-items::before { display: none; }
+  .tl-item { padding-top: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .tl-dot { position: static; transform: none; flex-shrink: 0; }
+}
+
+.tip-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 18px;
+  text-align: center;
+}
+
+.tip-icon { font-size: 22px; margin-bottom: 8px; }
+
+.tip-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.restart-btn {
+  background: none;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 28px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: block;
+  margin: 0 auto;
+}
+
+.restart-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+@media (max-width: 600px) {
+  .options-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+  .severity-options { grid-template-columns: 1fr; }
+  .bundle-top { flex-direction: column; gap: 12px; }
+  .bundle-price-block { text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SAH<span>AA</span>RA</div>
+  <div class="header-tag">AI Skin Advisor · Beta</div>
+</header>
+
+<!-- HERO -->
+<div class="hero" id="hero-section">
+  <div class="hero-eyebrow">Powered by AI · Zero Guesswork</div>
+  <h1>Your Skin.<br><em>Finally Understood.</em></h1>
+  <p>Answer 5 simple questions. Our AI maps your skin condition and builds a complete routine — using only what you actually need.</p>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-wrap" id="progress-wrap" style="display:none">
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+  <div class="progress-label">
+    <span id="progress-text">Step 1 of 5</span>
+    <span id="progress-pct">0%</span>
+  </div>
+</div>
+
+<!-- FORM CONTAINER -->
+<div class="form-container" id="form-container">
+
+  <!-- STEP 0: START -->
+  <div class="step active" id="step-0">
+    <div style="text-align:center; padding: 20px 0;">
+      <div style="font-family:'Cormorant Garamond',serif; font-size:18px; color:var(--muted); margin-bottom:40px; font-style:italic;">
+        "Most brands say: buy this. We say: here's what you need — and why."
+      </div>
+      <button class="btn-primary" style="margin:0 auto;" onclick="startQuiz()">
+        Begin Skin Analysis
+        <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- STEP 1: SKIN TYPE -->
+  <div class="step" id="step-1">
+    <div class="step-header">
+      <div class="step-num">Question 01 / 05</div>
+      <div class="step-question">What's your skin type?</div>
+      <div class="step-sub">Choose the one that feels most like you on a typical day.</div>
+    </div>
+    <div class="options-grid cols-2">
+      <button class="option-btn" onclick="selectOption(this, 'skinType', 'oily')">
+        <span class="opt-icon">💧</span>
+        <div class="opt-label">Oily</div>
+        <div class="opt-desc">Shiny by midday, enlarged pores, frequent breakouts</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'skinType', 'dry')">
+        <span class="opt-icon">🌵</span>
+        <div class="opt-label">Dry</div>
+        <div class="opt-desc">Feels tight, flaky, dull, rough patches</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'skinType', 'combination')">
+        <span class="opt-icon">⚖️</span>
+        <div class="opt-label">Combination</div>
+        <div class="opt-desc">Oily T-zone, dry cheeks — the most common type</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'skinType', 'sensitive')">
+        <span class="opt-icon">🌸</span>
+        <div class="opt-label">Sensitive</div>
+        <div class="opt-desc">Reacts easily, redness, stinging, not sure what works</div>
+      </button>
+    </div>
+    <div class="nav-btns">
+      <button class="btn-primary" id="next-1" onclick="nextStep(2)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: PRIMARY PROBLEM -->
+  <div class="step" id="step-2">
+    <div class="step-header">
+      <div class="step-num">Question 02 / 05</div>
+      <div class="step-question">What's your primary skin concern?</div>
+      <div class="step-sub">Select up to 2 concerns you want to target first.</div>
+    </div>
+    <div class="tags-grid" id="concerns-tags">
+      <button class="tag-btn" onclick="toggleConcern(this, 'acne')">🔴 Acne & Breakouts</button>
+      <button class="tag-btn" onclick="toggleConcern(this, 'dark_spots')">🟤 Dark Spots</button>
+      <button class="tag-btn" onclick="toggleConcern(this, 'pigmentation')">⬛ Pigmentation</button>
+      <button class="tag-btn" onclick="toggleConcern(this, 'dullness')">⚪ Dull Skin / Glow</button>
+      <button class="tag-btn" onclick="toggleConcern(this, 'dryness')">💧 Dryness / Dehydration</button>
+      <button class="tag-btn" onclick="toggleConcern(this, 'pores')">🔍 Large Pores</button>
+      <button class="tag-btn" onclick="toggleConcern(this, 'anti_aging')">⏳ Anti-Aging / Fine Lines</button>
+      <button class="tag-btn" onclick="toggleConcern(this, 'uneven')">🎭 Uneven Skin Tone</button>
+    </div>
+    <div class="nav-btns">
+      <button class="btn-back" onclick="prevStep(1)">← Back</button>
+      <button class="btn-primary" id="next-2" onclick="nextStep(3)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: SEVERITY -->
+  <div class="step" id="step-3">
+    <div class="step-header">
+      <div class="step-num">Question 03 / 05</div>
+      <div class="step-question">How severe is your concern?</div>
+      <div class="step-sub">This helps us match the right actives to your needs.</div>
+    </div>
+    <div class="severity-options">
+      <div class="severity-card" onclick="selectSeverity(this, 'mild')">
+        <div class="sev-dot mild"><span></span><span></span><span></span></div>
+        <div class="sev-label">Mild</div>
+        <div class="sev-desc">Occasional, manageable</div>
+      </div>
+      <div class="severity-card" onclick="selectSeverity(this, 'moderate')">
+        <div class="sev-dot moderate"><span></span><span></span><span></span></div>
+        <div class="sev-label">Moderate</div>
+        <div class="sev-desc">Regular, noticeable</div>
+      </div>
+      <div class="severity-card" onclick="selectSeverity(this, 'severe')">
+        <div class="sev-dot severe"><span></span><span></span><span></span></div>
+        <div class="sev-label">Severe</div>
+        <div class="sev-desc">Persistent, affecting confidence</div>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn-back" onclick="prevStep(2)">← Back</button>
+      <button class="btn-primary" id="next-3" onclick="nextStep(4)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: AGE -->
+  <div class="step" id="step-4">
+    <div class="step-header">
+      <div class="step-num">Question 04 / 05</div>
+      <div class="step-question">Your age group?</div>
+      <div class="step-sub">Skin changes with age — we calibrate accordingly.</div>
+    </div>
+    <div class="options-grid cols-3">
+      <button class="option-btn" onclick="selectOption(this, 'ageGroup', 'teen')" style="text-align:center;">
+        <div class="opt-label">13–17</div>
+        <div class="opt-desc">Teens</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'ageGroup', 'young_adult')" style="text-align:center;">
+        <div class="opt-label">18–24</div>
+        <div class="opt-desc">Young Adult</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'ageGroup', 'mid_adult')" style="text-align:center;">
+        <div class="opt-label">25–34</div>
+        <div class="opt-desc">Adult</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'ageGroup', 'adult')" style="text-align:center;">
+        <div class="opt-label">35–44</div>
+        <div class="opt-desc">Mature Adult</div>
+      </button>
+      <button class="option-btn" onclick="selectOption(this, 'ageGroup', 'senior')" style="text-align:center;">
+        <div class="opt-label">45+</div>
+        <div class="opt-desc">Senior</div>
+      </button>
+    </div>
+    <div class="nav-btns">
+      <button class="btn-back" onclick="prevStep(3)">← Back</button>
+      <button class="btn-primary" id="next-4" onclick="nextStep(5)" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: LIFESTYLE -->
+  <div class="step" id="step-5">
+    <div class="step-header">
+      <div class="step-num">Question 05 / 05</div>
+      <div class="step-question">A little about your lifestyle.</div>
+      <div class="step-sub">Skin reflects how you live. This helps us personalize your tips.</div>
+    </div>
+    <div class="lifestyle-grid">
+      <div class="lifestyle-item">
+        <div class="lifestyle-label">😴 Sleep Quality</div>
+        <div class="lifestyle-options">
+          <button class="life-opt" onclick="selectLifestyle(this, 'sleep', 'good')">Good (7+ hrs)</button>
+          <button class="life-opt" onclick="selectLifestyle(this, 'sleep', 'average')">Average (5–7 hrs)</button>
+          <button class="life-opt" onclick="selectLifestyle(this, 'sleep', 'poor')">Poor (&lt;5 hrs)</button>
+        </div>
+      </div>
+      <div class="lifestyle-item">
+        <div class="lifestyle-label">💧 Water Intake</div>
+        <div class="lifestyle-options">
+          <button class="life-opt" onclick="selectLifestyle(this, 'water', 'good')">High (8+ glasses)</button>
+          <button class="life-opt" onclick="selectLifestyle(this, 'water', 'average')">Average (4–7)</button>
+          <button class="life-opt" onclick="selectLifestyle(this, 'water', 'poor')">Low (&lt;4 glasses)</button>
+        </div>
+      </div>
+      <div class="lifestyle-item">
+        <div class="lifestyle-label">🌞 Sun Exposure</div>
+        <div class="lifestyle-options">
+          <button class="life-opt" onclick="selectLifestyle(this, 'sun', 'low')">Mostly indoors</button>
+          <button class="life-opt" onclick="selectLifestyle(this, 'sun', 'moderate')">Some outdoor time</button>
+          <button class="life-opt" onclick="selectLifestyle(this, 'sun', 'high')">High sun exposure</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn-back" onclick="prevStep(4)">← Back</button>
+      <button class="btn-primary" onclick="analyzeAndShow()">Analyze My Skin →</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ANALYZING SCREEN -->
+<div id="analyzing-screen">
+  <div class="analyzing-orb"></div>
+  <div class="analyzing-text">Analyzing your skin profile…</div>
+  <div class="analyzing-sub">SAHAARA AI · Processing</div>
+  <div class="analyzing-steps">
+    <div class="a-step" id="as-1">Mapping skin type + concerns</div>
+    <div class="a-step" id="as-2">Identifying active ingredients</div>
+    <div class="a-step" id="as-3">Building your routine</div>
+    <div class="a-step" id="as-4">Matching SAHAARA products</div>
+    <div class="a-step" id="as-5">Generating your report</div>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen">
+  <div class="result-hero">
+    <div class="result-badge">✦ AI Analysis Complete</div>
+    <div class="result-diagnosis" id="result-diagnosis">Oily Acne-Prone Skin</div>
+    <div class="result-sub" id="result-sub">Based on your inputs, here is your personalized skincare system — built to deliver results, not just promises.</div>
+  </div>
+
+  <!-- MORNING ROUTINE -->
+  <div class="routine-section">
+    <div class="routine-title">☀️ Morning Routine</div>
+    <div class="routine-steps" id="morning-routine"></div>
+  </div>
+
+  <!-- NIGHT ROUTINE -->
+  <div class="routine-section">
+    <div class="routine-title">🌙 Night Routine</div>
+    <div class="routine-steps" id="night-routine"></div>
+  </div>
+
+  <!-- BUNDLE CARD -->
+  <div class="bundle-card" id="bundle-card">
+    <div class="bundle-top">
+      <div>
+        <div class="bundle-label">Recommended Bundle</div>
+        <div class="bundle-name" id="bundle-name">Your Routine Kit</div>
+      </div>
+      <div class="bundle-price-block">
+        <div class="bundle-mrp" id="bundle-mrp">₹2,999</div>
+        <div class="bundle-price" id="bundle-price">₹1,999</div>
+      </div>
+    </div>
+    <div class="bundle-items" id="bundle-items"></div>
+    <button class="bundle-cta">Get This Routine → Shop Now</button>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="timeline-card">
+    <h3>Expected Results Timeline</h3>
+    <div class="timeline-items" id="timeline-items"></div>
+  </div>
+
+  <!-- TIPS -->
+  <div class="routine-title" style="margin-bottom:16px;">✦ Your Skin Tips</div>
+  <div class="tips-grid" id="tips-grid"></div>
+
+  <button class="restart-btn" onclick="restartQuiz()">↺ Retake Analysis</button>
+</div>
+
+<script>
+const state = {
+  skinType: null,
+  concerns: [],
+  severity: null,
+  ageGroup: null,
+  lifestyle: { sleep: null, water: null, sun: null }
+};
+
+let currentStep = 0;
+
+// Products database
+const PRODUCTS = {
+  acne_wash: { name: 'Oil Control Acne Wash', key: 'Salicylic Acid 2% + Niacinamide', price: '₹449', use: 'Cleanser AM/PM' },
+  hydrating_wash: { name: 'Gentle Hydra Cleanser', key: 'Ceramide + Aloe', price: '₹399', use: 'Cleanser AM/PM' },
+  niacinamide: { name: 'Niacinamide 10% Pore Serum', key: 'Niacinamide + Zinc PCA', price: '₹649', use: 'Serum AM/PM' },
+  vitamin_c: { name: 'Vitamin C Brightening Serum', key: 'Ascorbic Acid 15% + Ferulic', price: '₹799', use: 'Serum AM only' },
+  barrier_cream: { name: 'Barrier Repair Gel-Cream', key: 'Ceramide + Peptide Complex', price: '₹549', use: 'Moisturiser AM/PM' },
+  sunscreen: { name: 'Invisible Sunscreen SPF 50+', key: 'PA++++ · No White Cast · Halal', price: '₹549', use: 'Last step AM (Non-negotiable)' },
+  night_serum: { name: 'Arabian Midnight Repair Serum', key: 'Bakuchiol + Oud + Retinol Alt.', price: '₹999', use: 'Serum PM only' },
+};
+
+function startQuiz() {
+  document.getElementById('hero-section').style.display = 'none';
+  document.getElementById('progress-wrap').style.display = 'block';
+  showStep(1);
+  updateProgress(1);
+}
+
+function showStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+  currentStep = n;
+}
+
+function nextStep(n) {
+  showStep(n);
+  updateProgress(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function prevStep(n) {
+  showStep(n);
+  updateProgress(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress(step) {
+  const pct = Math.round(((step - 1) / 5) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = 'Step ' + step + ' of 5';
+  document.getElementById('progress-pct').textContent = pct + '%';
+}
+
+function selectOption(btn, field, value) {
+  btn.closest('.options-grid').querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state[field] = value;
+  const stepNum = field === 'skinType' ? 1 : field === 'ageGroup' ? 4 : null;
+  if (stepNum) document.getElementById('next-' + stepNum).disabled = false;
+}
+
+function toggleConcern(btn, value) {
+  if (btn.classList.contains('selected')) {
+    btn.classList.remove('selected');
+    state.concerns = state.concerns.filter(c => c !== value);
+  } else {
+    if (state.concerns.length >= 2) return;
+    btn.classList.add('selected');
+    state.concerns.push(value);
+  }
+  document.getElementById('next-2').disabled = state.concerns.length === 0;
+}
+
+function selectSeverity(card, value) {
+  document.querySelectorAll('.severity-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  state.severity = value;
+  document.getElementById('next-3').disabled = false;
+}
+
+function selectLifestyle(btn, field, value) {
+  btn.closest('.lifestyle-options').querySelectorAll('.life-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.lifestyle[field] = value;
+}
+
+function analyzeAndShow() {
+  document.getElementById('form-container').style.display = 'none';
+  document.getElementById('progress-wrap').style.display = 'none';
+  const screen = document.getElementById('analyzing-screen');
+  screen.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const steps = ['as-1','as-2','as-3','as-4','as-5'];
+  steps.forEach((id, i) => {
+    setTimeout(() => {
+      document.getElementById(id).classList.add('done');
+    }, 600 * (i + 1));
+  });
+
+  setTimeout(() => {
+    screen.classList.remove('active');
+    screen.style.display = 'none';
+    buildResult();
+    document.getElementById('result-screen').classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 3800);
+}
+
+function buildResult() {
+  const { skinType, concerns, severity, ageGroup, lifestyle } = state;
+
+  // DIAGNOSIS TEXT
+  const skinMap = { oily: 'Oily', dry: 'Dry', combination: 'Combination', sensitive: 'Sensitive' };
+  const concernMap = {
+    acne: 'Acne-Prone', dark_spots: 'Hyperpigmented', pigmentation: 'Uneven Tone',
+    dullness: 'Dull & Fatigued', dryness: 'Dehydrated', pores: 'Large-Pored',
+    anti_aging: 'Aging-Concerned', uneven: 'Uneven-Toned'
+  };
+  const diagnosisStr = skinMap[skinType] + (concerns[0] ? ' · ' + concernMap[concerns[0]] : '') + (concerns[1] ? ' · ' + concernMap[concerns[1]] : '') + ' Skin';
+  document.getElementById('result-diagnosis').textContent = diagnosisStr;
+
+  // BUILD ROUTINE LOGIC
+  let morning = [];
+  let night = [];
+
+  // CLEANSER
+  if (concerns.includes('acne') || skinType === 'oily') {
+    morning.push({ ...PRODUCTS.acne_wash, step: 'Step 1' });
+    night.push({ ...PRODUCTS.acne_wash, step: 'Step 1' });
+  } else {
+    morning.push({ ...PRODUCTS.hydrating_wash, step: 'Step 1' });
+    night.push({ ...PRODUCTS.hydrating_wash, step: 'Step 1' });
+  }
+
+  // AM SERUM
+  if (concerns.includes('dullness') || concerns.includes('dark_spots') || concerns.includes('pigmentation') || concerns.includes('uneven')) {
+    morning.push({ ...PRODUCTS.vitamin_c, step: 'Step 2' });
+  } else if (concerns.includes('pores') || concerns.includes('acne') || skinType === 'oily') {
+    morning.push({ ...PRODUCTS.niacinamide, step: 'Step 2' });
+  }
+
+  // PM SERUM
+  if (severity === 'severe' || concerns.includes('anti_aging') || ageGroup === 'adult' || ageGroup === 'senior') {
+    night.push({ ...PRODUCTS.night_serum, step: 'Step 2' });
+  } else {
+    night.push({ ...PRODUCTS.niacinamide, step: 'Step 2' });
+  }
+
+  // MOISTURISER
+  morning.push({ ...PRODUCTS.barrier_cream, step: 'Step 3' });
+  night.push({ ...PRODUCTS.barrier_cream, step: 'Step 3' });
+
+  // SUNSCREEN (always AM)
+  morning.push({ ...PRODUCTS.sunscreen, step: 'Step 4 — Final' });
+
+  // RENDER ROUTINES
+  function renderRoutine(items, containerId) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = items.map(item => `
+      <div class="routine-step">
+        <div class="step-order">${item.step.split(' ')[1]}</div>
+        <div class="step-info">
+          <h4>${item.name}</h4>
+          <p>${item.key} · ${item.use}</p>
+        </div>
+        <div class="step-price">${item.price}</div>
+      </div>
+    `).join('');
+  }
+
+  renderRoutine(morning, 'morning-routine');
+  renderRoutine(night, 'night-routine');
+
+  // BUNDLE
+  const allProducts = [...new Set([...morning, ...night].map(p => p.name))];
+  const bundleItems = allProducts.slice(0, 5);
+  document.getElementById('bundle-items').innerHTML = bundleItems.map(n => `<div class="bundle-item-tag">${n}</div>`).join('');
+
+  const bundleNames = {
+    acne: 'The Clear Skin Kit',
+    dullness: 'The Glow Ritual',
+    dryness: 'The Hydration System',
+    dark_spots: 'The Brightening Edit',
+    default: 'Your Skin Reset Kit'
+  };
+  const bundleName = bundleNames[concerns[0]] || bundleNames.default;
+  document.getElementById('bundle-name').textContent = bundleName;
+
+  const basePrice = morning.concat(night).reduce((sum, p) => {
+    const num = parseInt(p.price.replace('₹',''));
+    return sum + num;
+  }, 0);
+  const uniqueProducts = [...new Set(morning.concat(night).map(p => p.name))];
+  const totalMRP = uniqueProducts.reduce((sum, name) => {
+    const prod = Object.values(PRODUCTS).find(p => p.name === name);
+    return sum + (prod ? parseInt(prod.price.replace('₹','')) : 0);
+  }, 0);
+  document.getElementById('bundle-mrp').textContent = '₹' + totalMRP;
+  document.getElementById('bundle-price').textContent = '₹' + Math.round(totalMRP * 0.75);
+
+  // TIMELINE
+  const timelines = {
+    acne: [
+      { week: 'Week 1–2', result: 'Less new breakouts, reduced oiliness' },
+      { week: 'Week 3–4', result: 'Visible clearing, calmer skin' },
+      { week: 'Week 6–8', result: 'Significant improvement, barrier stronger' },
+      { week: 'Week 12', result: 'Clear, balanced, consistent results' }
+    ],
+    dullness: [
+      { week: 'Week 1', result: 'Skin feels cleaner, more hydrated' },
+      { week: 'Week 2–3', result: 'Early glow visible, smoother texture' },
+      { week: 'Week 4–6', result: 'Noticeable radiance and even tone' },
+      { week: 'Week 8', result: 'Consistent glow, brighter complexion' }
+    ],
+    default: [
+      { week: 'Week 1', result: 'Skin adapts, feels smoother' },
+      { week: 'Week 2–4', result: 'Early results, reduced concern' },
+      { week: 'Week 6', result: 'Visible improvement' },
+      { week: 'Week 12', result: 'Full transformation' }
+    ]
+  };
+  const tl = timelines[concerns[0]] || timelines.default;
+  document.getElementById('timeline-items').innerHTML = tl.map((t, i) => `
+    <div class="tl-item">
+      <div class="tl-dot ${i === 0 ? 'active' : ''}"></div>
+      <div class="tl-week">${t.week}</div>
+      <div class="tl-result">${t.result}</div>
+    </div>
+  `).join('');
+
+  // TIPS
+  const tips = [];
+  if (lifestyle.water === 'poor') tips.push({ icon: '💧', text: 'Drink 8+ glasses daily — hydration starts from within' });
+  if (lifestyle.sleep === 'poor') tips.push({ icon: '😴', text: 'Aim for 7–8 hrs sleep — skin repairs itself at night' });
+  if (lifestyle.sun === 'high') tips.push({ icon: '🌞', text: 'Never skip SPF — even 5 mins of sun causes dark spots' });
+  if (concerns.includes('acne')) tips.push({ icon: '🚫', text: 'Avoid touching your face — transfers bacteria' });
+  if (concerns.includes('dullness')) tips.push({ icon: '🥦', text: 'Add antioxidant-rich foods — berries, leafy greens' });
+  if (skinType === 'oily') tips.push({ icon: '🧴', text: 'Don\'t skip moisturiser — dry skin produces more oil' });
+  if (skinType === 'dry') tips.push({ icon: '🌊', text: 'Apply moisturiser on damp skin to lock in hydration' });
+  if (tips.length < 3) tips.push({ icon: '⏰', text: 'Consistency beats intensity — use your routine daily' });
+
+  document.getElementById('tips-grid').innerHTML = tips.slice(0, 3).map(t => `
+    <div class="tip-card">
+      <div class="tip-icon">${t.icon}</div>
+      <div class="tip-text">${t.text}</div>
+    </div>
+  `).join('');
+}
+
+function restartQuiz() {
+  state.skinType = null;
+  state.concerns = [];
+  state.severity = null;
+  state.ageGroup = null;
+  state.lifestyle = { sleep: null, water: null, sun: null };
+
+  document.getElementById('result-screen').classList.remove('active');
+  document.getElementById('form-container').style.display = 'block';
+  document.getElementById('hero-section').style.display = 'block';
+  document.getElementById('progress-wrap').style.display = 'none';
+
+  document.querySelectorAll('.option-btn, .tag-btn, .severity-card, .life-opt').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('[id^="next-"]').forEach(btn => btn.disabled = true);
+
+  showStep(0);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
